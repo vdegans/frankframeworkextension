@@ -16,15 +16,15 @@
   "contributes": {
     "commands": [
       {
-        "command": "javalistenerfinder.helloWorld",
-        "title": "Hello World"
+        "command": "javalistenerfinder.goToStyleSheet",
+        "title": "Go to Style Sheet"
       }
     ],
-    "languages": [
+    "keybindings": [
       {
-        "id": "xml",
-        "extensions": [".xml"],
-        "aliases": ["XML", "xml"]
+        "command": "javalistenerfinder.goToStyleSheet",
+        "key": "ctrl+click",
+        "when": "editorTextFocus"
       }
     ]
   },
