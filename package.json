@@ -1,7 +1,7 @@
 {
-  "name": "javalistenerfinder",
-  "displayName": "JavaListenerFinder",
-  "description": "Finds the listener of an adapter from a localsender",
+  "name": "frankframeworkextension",
+  "displayName": "FrankFrameworkExstension",
+  "description": "Helps developers making configurations with the Frank!Framework",
   "version": "0.0.1",
   "engines": {
     "vscode": "^1.95.0"
