@@ -1,27 +1,54 @@
 const vscode = require('vscode');
 const path = require('path');
+const { findReferencesInWorkspace } = require('./findReferences');
+const { registerForwardValidationAndDefinitions } = require('./Forwards');
+const { registerSenderWarning } = require('./Validation'); // Import the sender validation function
+
 
 function activate(context) {
   console.log('JavaListenerFinder extension activated');
 
   context.subscriptions.push(
-		vscode.languages.registerDefinitionProvider(
-			{ language: 'xml', scheme: 'file' }, // Ensures it activates only in XML files
-			new StringToXmlDefinitionProvider()
-		)
-	);
+    vscode.languages.registerDefinitionProvider(
+      { language: 'xml', scheme: 'file' }, // Ensures it activates only in XML files
+      new StringToXmlDefinitionProvider()
+    )
+  );
+
+  registerForwardValidationAndDefinitions(context);
+
+  registerSenderWarning(context);
+
+  // Register the Reference Provider for XML
+  context.subscriptions.push(
+    vscode.languages.registerReferenceProvider('xml', {
+      provideReferences(document, position, context, token) {
+        console.log("fn")
+        const range = document.getWordRangeAtPosition(position, /"([^"]+)"/);
+        if (range) {
+          const selectedText = document.getText(range).replace(/"/g, ''); // Strip quotes
+          console.log('Looking for references to:', selectedText);
+
+          return findReferencesInWorkspace(selectedText);
+        } else {
+          console.log('No valid symbol selected for reference search.');
+          return null;
+        }
+      }
+    })
+  );
 
   // Register the link provider for XML files
   context.subscriptions.push(
     vscode.languages.registerDocumentLinkProvider('xml', {
       provideDocumentLinks(document, token) {
         const links = [];
-        
+
         // Iterate over all lines to find the styleSheetName attributes
         for (let i = 0; i < document.lineCount; i++) {
           const lineText = document.lineAt(i).text;
           const match = lineText.match(/styleSheetName="([^"]+?)"/);
-          
+
           if (match) {
             const filePath = match[1];
             console.log('Found styleSheetName:', filePath);
@@ -49,8 +76,8 @@ function activate(context) {
   let disposable = vscode.commands.registerCommand('javalistenerfinder.goToStyleSheet', (args) => {
     console.log('Command "goToStyleSheet" invoked');
 
-	console.log('args:', args);
-    
+    console.log('args:', args);
+
     // Ensure the args and filePath are received correctly
     if (!args || !args.filePath) {
       console.error('No file path received in command arguments');
@@ -117,47 +144,47 @@ function findAndOpenFileByPartialPath(partialPath) {
 }
 
 class StringToXmlDefinitionProvider {
-	async provideDefinition(document, position, token) {
-		// Get the word (string) under the cursor
-		const wordRange = document.getWordRangeAtPosition(position);
-		const word = document.getText(wordRange);
+  async provideDefinition(document, position, token) {
+    // Get the word (string) under the cursor
+    const wordRange = document.getWordRangeAtPosition(position);
+    const word = document.getText(wordRange);
 
-		if (!word) return null;
+    if (!word) return null;
 
-		// Search for the XML definition of the word in the workspace
-		const location = await findXmlElementInWorkspace(word, "JavaListener");
+    // Search for the XML definition of the word in the workspace
+    const location = await findXmlElementInWorkspace(word, "JavaListener");
 
-		return location;
-	}
+    return location;
+  }
 }
 
 // Helper function to locate an XML element by its `name` attribute across XML files
 async function findXmlElementInWorkspace(elementName, tagName) {
-	const files = await vscode.workspace.findFiles('**/*.xml');
+  const files = await vscode.workspace.findFiles('**/*.xml');
 
-	for (const file of files) {
-		const document = await vscode.workspace.openTextDocument(file);
-		const position = findXmlElementPosition(document, elementName, tagName);
-		if (position) {
-			console.log(`Found ${elementName} in file: ${file.fsPath}`);
-			return new vscode.Location(file, position);
-		}
-	}
-	return null;
+  for (const file of files) {
+    const document = await vscode.workspace.openTextDocument(file);
+    const position = findXmlElementPosition(document, elementName, tagName);
+    if (position) {
+      console.log(`Found ${elementName} in file: ${file.fsPath}`);
+      return new vscode.Location(file, position);
+    }
+  }
+  return null;
 }
 
 // Finds the position of the XML element with a matching `name` attribute
 function findXmlElementPosition(document, elementName, tagName) {
-	const regex = new RegExp(`<${tagName}\\s+[^>]*name=["']${elementName}["'][^>]*>`, 'g');
+  const regex = new RegExp(`<${tagName}\\s+[^>]*name=["']${elementName}["'][^>]*>`, 'g');
 
-	for (let line = 0; line < document.lineCount; line++) {
-		const lineText = document.lineAt(line).text;
-		const match = regex.exec(lineText);
-		if (match) {
-			return new vscode.Position(line, match.index);
-		}
-	}
-	return null;
+  for (let line = 0; line < document.lineCount; line++) {
+    const lineText = document.lineAt(line).text;
+    const match = regex.exec(lineText);
+    if (match) {
+      return new vscode.Position(line, match.index);
+    }
+  }
+  return null;
 }
 
 function deactivate() {

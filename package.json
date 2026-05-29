@@ -1,8 +1,8 @@
 {
   "name": "frankframeworkextension",
-  "displayName": "FrankFrameworkExstension",
+  "displayName": "FrankFrameworkExtension",
   "description": "Helps developers making configurations with the Frank!Framework",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "engines": {
     "vscode": "^1.95.0"
   },
